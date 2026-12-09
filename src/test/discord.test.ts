@@ -5,7 +5,7 @@ import { after, before, beforeEach, suite, test } from 'node:test';
 
 import { Config } from '../config-loader.ts';
 import { Server } from '../server.ts';
-import { Discord } from '../discord.ts';
+import { Discord, discordProfiles } from '../discord.ts';
 import * as tables from '../tables.ts';
 import { time } from '../utils.ts';
 
@@ -42,20 +42,22 @@ void suite('Discord login', () => {
 		Config.privatekey = crypto.generateKeyPairSync('rsa', {
 			modulusLength: 1024,
 		}).privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
-		Config.discord = { clientid: '987654321098765432', clientsecret: 'notasecret', redirecturi: 'https://play.example/cb' };
+		(Config as any).discord = {
+			clientid: '987654321098765432', clientsecret: 'notasecret', redirecturi: 'https://play.example/cb',
+		};
 	});
 
 	void after(async () => {
 		Config.privatekey = oldPrivateKey;
-		Config.discord = null;
-		Config.discordonly = false;
+		(Config as any).discord = null;
+		(Config as any).discordonly = false;
 		await server.close();
 	});
 
 	void beforeEach(async () => {
-		Config.discordonly = false;
+		(Config as any).discordonly = false;
 		await tables.discordLinks.deleteAll()``;
-		await tables.discordProfiles.deleteAll()``;
+		await discordProfiles.deleteAll()``;
 		await tables.users.deleteAll()`WHERE userid LIKE 'discord%'`;
 	});
 
@@ -173,7 +175,7 @@ void suite('Discord login', () => {
 
 	void test('asks for Discord and gates the password actions when discordonly is set', async () => {
 		const { cookie } = await register(ticket(), 'DiscordFixture');
-		Config.discordonly = true;
+		(Config as any).discordonly = true;
 		assert.equal(await assertion('discordfixture'), ';;This name needs a Discord login.');
 		assert.equal(await assertion('discordstranger'), ';;This name needs a Discord login.');
 		assert(!(await assertion('discordstranger', cookie)).startsWith(';'));

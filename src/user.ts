@@ -265,8 +265,8 @@ export class Session {
 				if (userstate.email?.endsWith('@')) {
 					return ';;@gmail';
 				}
-				return Config.discordonly ? ';;This name needs a Discord login.' : ';';
-			} else if (Config.discordonly && !user.loggedIn) {
+				return (Config as any).discordonly ? ';;This name needs a Discord login.' : ';';
+			} else if ((Config as any).discordonly && !user.loggedIn) {
 				return ';;This name needs a Discord login.';
 			} else {
 				// Unregistered username.

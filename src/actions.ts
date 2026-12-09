@@ -155,7 +155,7 @@ function requireTeamMutationRequest(context: ActionContext, params: ActionReques
 
 export const actions: { [k: string]: QueryHandler } = {
 	async register(params) {
-		if (Config.discordonly) await this.requireServer();
+		if ((Config as any).discordonly) await this.requireServer();
 		this.verifyCrossDomainRequest();
 		const { username, password, cpassword, captcha } = params;
 		if (!username) {
@@ -216,7 +216,7 @@ export const actions: { [k: string]: QueryHandler } = {
 	},
 
 	async login(params) {
-		if (Config.discordonly) await this.requireServer();
+		if ((Config as any).discordonly) await this.requireServer();
 		this.setPrefix('');
 		const challengeprefix = this.verifyCrossDomainRequest();
 		if (this.request.method !== 'POST') {
@@ -361,7 +361,7 @@ export const actions: { [k: string]: QueryHandler } = {
 	},
 
 	async changepassword(params) {
-		if (Config.discordonly) await this.requireServer();
+		if ((Config as any).discordonly) await this.requireServer();
 		if (this.request.method !== 'POST') {
 			throw new ActionError(`'changepassword' requests can only be made with POST data.`);
 		}

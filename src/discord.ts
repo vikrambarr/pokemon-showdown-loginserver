@@ -11,6 +11,14 @@ import { escapeHTML, time, toID } from './utils.ts';
 
 type DiscordUser = { id: string, username: string, global_name: string | null, avatar: string | null };
 
+export const discordProfiles = tables.loginDB.getTable<{
+	discordid: string,
+	username: string,
+	globalname: string | null,
+	avatar: string | null,
+	time: number,
+}>('discordprofiles', 'discordid');
+
 export const Discord = new class {
 	readonly authorizeURL = 'https://discord.com/oauth2/authorize';
 	readonly tokenURL = 'https://discord.com/api/oauth2/token';
@@ -20,7 +28,7 @@ export const Discord = new class {
 	readonly callbackPage = readFileSync(import.meta.dirname + "/public/discord-callback.html", 'utf-8');
 
 	getConfig() {
-		const config = Config.discord;
+		const config = (Config as any).discord;
 		if (!config?.clientid || !config.clientsecret || !config.redirecturi) {
 			throw new ActionError("Discord login is not configured on this server.", 500);
 		}
@@ -107,7 +115,7 @@ export const Discord = new class {
 	}
 
 	saveProfile(user: DiscordUser) {
-		return tables.discordProfiles.set(user.id, {
+		return discordProfiles.set(user.id, {
 			username: user.username, globalname: user.global_name, avatar: user.avatar, time: time(),
 		});
 	}
@@ -124,7 +132,7 @@ export const Discord = new class {
 		const userids = links.map(link => link.userid);
 		const users = userids.length ?
 			await tables.users.selectAll(['userid', 'username', 'logintime'])`WHERE userid IN (${userids})` : [];
-		const profiles = await tables.discordProfiles.selectAll()`WHERE discordid IN (${ids})`;
+		const profiles = await discordProfiles.selectAll()`WHERE discordid IN (${ids})`;
 		return ids.map(discordid => {
 			const names = users.filter(user => links.some(link => link.discordid === discordid && link.userid === user.userid))
 				.sort((a, b) => Number(b.logintime || 0) - Number(a.logintime || 0));
@@ -147,7 +155,7 @@ export const Discord = new class {
 			found.add(link.discordid);
 		}
 		const like = `%${text}%`;
-		const profiles = await tables.discordProfiles.selectAll(['discordid'])`
+		const profiles = await discordProfiles.selectAll(['discordid'])`
 			WHERE username LIKE ${like} OR globalname LIKE ${like} LIMIT 20`;
 		for (const profile of profiles) found.add(profile.discordid);
 		const rank = (profile: { name: string, names: string[], username: string | null, globalname: string | null }) => {
